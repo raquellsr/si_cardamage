@@ -41,7 +41,7 @@ def contar(pasta):
     return {c: len(os.listdir(os.path.join(pasta, c))) for c in CLASSES}
 
 
-def carregar(raiz, img=256, batch=16, val_frac=0.15, seed=42):
+def carregar(raiz, img=256, batch=16, val_frac=0.15, seed=42, log=print):
     """Devolve (treino, validacao_interna, teste) como tf.data.Dataset.
 
     - treino / validação interna: divisão 85/15 da pasta training/ (usada para
@@ -49,8 +49,8 @@ def carregar(raiz, img=256, batch=16, val_frac=0.15, seed=42):
     - teste: pasta validation/ inteira (460 imagens), igual ao tamanho usado no artigo.
     """
     treino_dir, teste_dir = localizar_pastas(raiz)
-    print("Treino:", treino_dir, contar(treino_dir))
-    print("Teste: ", teste_dir, contar(teste_dir))
+    log(f"Treino: {treino_dir} {contar(treino_dir)}")
+    log(f"Teste:  {teste_dir} {contar(teste_dir)}")
     comum = dict(labels="inferred", label_mode="binary", class_names=CLASSES,
                  image_size=(img, img), batch_size=batch, seed=seed)
     tr = keras.utils.image_dataset_from_directory(

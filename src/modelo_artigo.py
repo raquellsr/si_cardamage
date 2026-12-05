@@ -15,6 +15,8 @@ import time
 import numpy as np
 from tensorflow import keras
 
+from .registro import LogEpocas
+
 NOME = "VGG16 (artigo)"
 preprocessar = keras.applications.vgg16.preprocess_input
 
@@ -28,32 +30,35 @@ def _extrair(base, ds):
     return np.concatenate(X), np.concatenate(Y)
 
 
-def treinar(tr, va, img=256, epocas=50, pesos="imagenet", saida="resultados"):
+def treinar(tr, va, img=256, epocas=50, lr=1e-4, batch=16, dropout=0.5,
+            pesos="imagenet", saida="resultados", log=print):
     base = keras.applications.VGG16(weights=pesos, include_top=False,
                                     input_shape=(img, img, 3))
     base.trainable = False
 
     t0 = time.time()
+    log(f"[{NOME}] extraindo características com a VGG16 congelada...")
     Xtr, ytr = _extrair(base, tr)
     Xva, yva = _extrair(base, va)
-    print(f"[artigo] características extraídas: treino {Xtr.shape}, validação {Xva.shape}")
+    log(f"[{NOME}] características: treino {Xtr.shape}, validação {Xva.shape}")
 
     top = keras.Sequential([
         keras.Input(Xtr.shape[1:]),
         keras.layers.Flatten(),
         keras.layers.Dense(256, activation="relu",
                            kernel_regularizer=keras.regularizers.l2(0.01)),
-        keras.layers.Dropout(0.5),
+        keras.layers.Dropout(dropout),
         keras.layers.Dense(1, activation="sigmoid"),
     ], name="classificador_artigo")
-    top.compile(optimizer=keras.optimizers.SGD(learning_rate=1e-4, momentum=0.9),
+    top.compile(optimizer=keras.optimizers.SGD(learning_rate=lr, momentum=0.9),
                 loss="binary_crossentropy", metrics=["accuracy"])
 
     caminho = os.path.join(saida, "pesos_artigo.weights.h5")
-    ckpt = keras.callbacks.ModelCheckpoint(caminho, monitor="val_accuracy",
-                                           save_best_only=True, save_weights_only=True)
-    hist = top.fit(Xtr, ytr, epochs=epocas, batch_size=16,
-                   validation_data=(Xva, yva), callbacks=[ckpt], verbose=2)
+    cbs = [keras.callbacks.ModelCheckpoint(caminho, monitor="val_accuracy",
+                                           save_best_only=True, save_weights_only=True),
+           LogEpocas(log, NOME)]
+    hist = top.fit(Xtr, ytr, epochs=epocas, batch_size=batch,
+                   validation_data=(Xva, yva), callbacks=cbs, verbose=0)
     top.load_weights(caminho)
     tempo = time.time() - t0
 

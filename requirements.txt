@@ -4,3 +4,4 @@ scikit-learn
 matplotlib
 pillow
 kagglehub
+gradio

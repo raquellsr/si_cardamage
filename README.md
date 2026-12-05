@@ -25,13 +25,23 @@ O download é automático (via `kagglehub`) na primeira execução.
 
 ### Google Colab (recomendado, GPU grátis)
 
-Abra `notebooks/comparacao_colab.ipynb` no Colab, ative a GPU (*Ambiente de execução → Alterar tipo → T4 GPU*) e rode as células.
+Abra `notebooks/comparacao_colab.ipynb` no Colab (*Arquivo → Abrir notebook → GitHub → raquellsr/si_cardamage*), ative a GPU (*Ambiente de execução → Alterar tipo → T4 GPU*) e rode as células.
 
-### Na sua máquina
+### Interface gráfica (escolher épocas e parâmetros)
 
 ```bash
-git clone https://github.com/SEU-USUARIO/comparacao-vgg16-resnet50.git
-cd comparacao-vgg16-resnet50
+python app.py            # abre em http://127.0.0.1:7860
+python app.py --share    # gera também um link público (use no Colab)
+```
+
+- **Aba 1 · Treinar e comparar:** escolha os modelos, o tamanho da imagem, o lote, as épocas, as taxas de aprendizado, o dropout, o aumento de dados e a paciência do EarlyStopping. Os botões *Configuração do artigo* e *Teste rápido* preenchem tudo de uma vez. O progresso aparece época por época e, no fim, saem a tabela e os gráficos.
+- **Aba 2 · Testar uma foto:** envie uma foto e veja a probabilidade de dano segundo cada modelo.
+
+### Pelo terminal
+
+```bash
+git clone https://github.com/raquellsr/si_cardamage.git
+cd si_cardamage
 pip install -r requirements.txt
 
 python comparar.py              # roda tudo (baixa o dataset, treina os dois, gera gráficos)
@@ -39,7 +49,9 @@ python comparar.py --rapido     # 2 épocas em cada etapa, só para testar
 python prever.py foto.jpg       # classifica uma foto com os dois modelos
 ```
 
-Opções: `--dados PASTA` (dataset já baixado), `--saida PASTA`, `--img 224`, `--epocas-artigo 50`, `--epocas-cabeca 10`, `--epocas-ajuste 10`.
+Opções: `--dados PASTA`, `--saida PASTA`, `--img 224`, `--batch 16`, `--modelos artigo nosso`, `--epocas-artigo 50`, `--lr-artigo 0.0001`, `--epocas-cabeca 10`, `--epocas-ajuste 10`, `--lr-cabeca 0.001`, `--lr-ajuste 0.00001`, `--sem-aumento`.
+
+> **Python:** use a versão 3.10, 3.11 ou 3.12. O TensorFlow pode ainda não ter versão para Pythons mais novos.
 
 ## O que sai em `resultados/`
 
@@ -65,13 +77,16 @@ A réplica (`src/modelo_artigo.py`) segue o artigo nos detalhes: mesma arquitetu
 ## Estrutura
 
 ```
-├── comparar.py            # script principal
-├── prever.py              # classifica uma foto
+├── app.py                 # interface gráfica (Gradio)
+├── comparar.py            # mesmo fluxo, pelo terminal
+├── prever.py              # classifica uma foto pelo terminal
 ├── src/
+│   ├── pipeline.py        # fluxo completo: dados → treino → métricas → gráficos
 │   ├── dados.py           # download e carregamento do dataset
 │   ├── modelo_artigo.py   # VGG16, réplica do artigo
 │   ├── modelo_nosso.py    # ResNet50, nosso modelo
-│   └── avaliar.py         # métricas e gráficos
+│   ├── avaliar.py         # métricas e gráficos
+│   └── registro.py        # log das épocas
 └── notebooks/
     └── comparacao_colab.ipynb
 ```
