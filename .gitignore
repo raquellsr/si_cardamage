@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+resultados/*.keras
+resultados/*.h5
+data/
+.venv/
