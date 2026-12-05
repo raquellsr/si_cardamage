@@ -41,12 +41,32 @@ def contar(pasta):
     return {c: len(os.listdir(os.path.join(pasta, c))) for c in CLASSES}
 
 
-def carregar(raiz, img=256, batch=16, val_frac=0.15, seed=42, log=print):
+def _subconjunto(arquivos, porcentagem, img, batch, seed):
+    """Treino só com `porcentagem`% das imagens de cada classe (sempre as mesmas, pela semente)."""
+    escolhidos, rotulos = [], []
+    for rotulo, c in enumerate(CLASSES):
+        da_classe = [f for f in arquivos if os.path.basename(os.path.dirname(f)) == c]
+        n = max(1, round(len(da_classe) * porcentagem / 100))
+        escolhidos += da_classe[:n]          # a lista já vem embaralhada pela semente
+        rotulos += [float(rotulo)] * n
+
+    def ler(caminho, y):
+        x = tf.image.decode_image(tf.io.read_file(caminho), channels=3, expand_animations=False)
+        return tf.image.resize(x, (img, img)), tf.reshape(y, (1,))
+
+    ds = tf.data.Dataset.from_tensor_slices((escolhidos, rotulos))
+    ds = ds.shuffle(len(escolhidos), seed=seed, reshuffle_each_iteration=True)
+    return ds.map(ler, num_parallel_calls=tf.data.AUTOTUNE).batch(batch), len(escolhidos)
+
+
+def carregar(raiz, img=256, batch=16, val_frac=0.15, seed=42, porcentagem_treino=100, log=print):
     """Devolve (treino, validacao_interna, teste) como tf.data.Dataset.
 
     - treino / validação interna: divisão 85/15 da pasta training/ (usada para
       escolher a melhor época, sem olhar o conjunto de teste).
     - teste: pasta validation/ inteira (460 imagens), igual ao tamanho usado no artigo.
+    - porcentagem_treino < 100 usa só parte das imagens de treino (a mesma fração de
+      cada classe); a validação interna e o teste continuam completos.
     """
     treino_dir, teste_dir = localizar_pastas(raiz)
     log(f"Treino: {treino_dir} {contar(treino_dir)}")
@@ -58,5 +78,8 @@ def carregar(raiz, img=256, batch=16, val_frac=0.15, seed=42, log=print):
     va = keras.utils.image_dataset_from_directory(
         treino_dir, validation_split=val_frac, subset="validation", shuffle=False, **comum)
     te = keras.utils.image_dataset_from_directory(teste_dir, shuffle=False, **comum)
+    if porcentagem_treino < 100:
+        tr, n = _subconjunto(tr.file_paths, porcentagem_treino, img, batch, seed)
+        log(f"Usando {porcentagem_treino}% das imagens de treino: {n} imagens")
     auto = tf.data.AUTOTUNE
     return tr.prefetch(auto), va.prefetch(auto), te.prefetch(auto)

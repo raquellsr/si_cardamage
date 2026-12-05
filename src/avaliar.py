@@ -10,12 +10,23 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib import font_manager
 from sklearn.metrics import roc_auc_score, roc_curve
 
-# Cores da apresentação
-INK, MUTED, GRID = "#4F4368", "#8A7FA0", "#EBDDE0"
-CORES = {"VGG16 (artigo)": "#E07A6A", "ResNet50 (nosso)": "#7B68B8"}
-plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False,
+from .registro import verificar
+
+# Cores da apresentação (as mesmas da interface e do relatório PDF)
+CREME, GRADE, ROSA = "#FCF6F3", "#F5DADA", "#F0CACA"
+ROXO, CORAL, LILAS, MENTA = "#4F4368", "#E07A6A", "#7B68B8", "#8FD6C4"
+INK, MUTED, GRID = ROXO, "#8A7FA0", "#EBDDE0"
+CORES = {"VGG16": CORAL, "ResNet50": LILAS}
+
+# Fonte sans-serif arredondada: usa a primeira instalada da lista
+_instaladas = {f.name for f in font_manager.fontManager.ttflist}
+FONTES = [f for f in ("Fira Sans", "Nunito", "Quicksand", "Segoe UI", "Calibri", "Arial")
+          if f in _instaladas] + ["DejaVu Sans"]
+plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": FONTES,
+                     "axes.spines.top": False, "axes.spines.right": False,
                      "axes.edgecolor": GRID, "axes.labelcolor": MUTED,
                      "xtick.color": MUTED, "ytick.color": MUTED,
                      "axes.titlecolor": INK, "axes.titleweight": "bold"})
@@ -26,6 +37,7 @@ def prever(modelo, preprocessar, ds):
     ys, ps = [], []
     t0, n = time.time(), 0
     for x, y in ds:
+        verificar()
         ps.append(modelo(preprocessar(x), training=False).numpy().ravel())
         ys.append(y.numpy().ravel())
         n += len(y)
