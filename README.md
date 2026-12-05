@@ -2,7 +2,7 @@
 
 Comparação entre o modelo do artigo **"Aplicações de Redes Neurais Convolucionais no Reconhecimento de Danos em Veículos"** (Brito, *Revista Foco*, v.16, n.10, 2023) e um modelo proposto pelo grupo, treinados e avaliados **no mesmo dataset, com a mesma divisão de dados**.
 
-| | Modelo do artigo | Nosso modelo |
+| | VGG16 (modelo do artigo) | ResNet50 (modelo do grupo) |
 |---|---|---|
 | Rede base | VGG16 (ImageNet), congelada | ResNet50 (ImageNet) |
 | Entrada | 256×256×3 | 256×256×3 |
@@ -34,8 +34,10 @@ python app.py            # abre em http://127.0.0.1:7860
 python app.py --share    # gera também um link público (use no Colab)
 ```
 
-- **Aba 1 · Treinar e comparar:** escolha os modelos, o tamanho da imagem, o lote, as épocas, as taxas de aprendizado, o dropout, o aumento de dados e a paciência do EarlyStopping. Os botões *Configuração do artigo* e *Teste rápido* preenchem tudo de uma vez. O progresso aparece época por época e, no fim, saem a tabela e os gráficos.
-- **Aba 2 · Testar uma foto:** envie uma foto e veja a probabilidade de dano segundo cada modelo.
+- **Aba 1 · Configurações:** escolha os modelos, o tamanho da imagem, o lote, quantas imagens de treino usar (%), as épocas, as taxas de aprendizado, o dropout, o aumento de dados e a paciência do EarlyStopping. Os botões *Configuração do artigo* e *Teste rápido* preenchem tudo de uma vez.
+- **Aba 2 · Treinamento:** inicia o treino com os valores da aba 1 e mostra o progresso época por época. O botão *Parar* interrompe o treino no próximo lote de imagens.
+- **Aba 3 · Métricas e gráficos:** tabela comparativa e os 4 gráficos. Quando o treino termina, o botão *Exportar PDF* é liberado e gera `resultados/relatorio.pdf` para download.
+- **Aba 4 · Testar uma foto:** envie uma foto e veja a probabilidade de dano segundo cada modelo. Ou clique em *Sortear foto do teste* (qualquer, só com dano ou só sem dano): a foto vem da pasta `validation/`, que nenhum modelo viu no treino, e a interface mostra a resposta certa e se cada modelo acertou.
 
 ### Pelo terminal
 
@@ -46,10 +48,11 @@ pip install -r requirements.txt
 
 python comparar.py              # roda tudo (baixa o dataset, treina os dois, gera gráficos)
 python comparar.py --rapido     # 2 épocas em cada etapa, só para testar
+python comparar.py --pdf        # também gera o relatório resultados/relatorio.pdf
 python prever.py foto.jpg       # classifica uma foto com os dois modelos
 ```
 
-Opções: `--dados PASTA`, `--saida PASTA`, `--img 224`, `--batch 16`, `--modelos artigo nosso`, `--epocas-artigo 50`, `--lr-artigo 0.0001`, `--epocas-cabeca 10`, `--epocas-ajuste 10`, `--lr-cabeca 0.001`, `--lr-ajuste 0.00001`, `--sem-aumento`.
+Opções: `--dados PASTA`, `--saida PASTA`, `--img 224`, `--batch 16`, `--porcentagem-treino 30`, `--modelos artigo nosso`, `--epocas-artigo 50`, `--lr-artigo 0.0001`, `--epocas-cabeca 10`, `--epocas-ajuste 10`, `--lr-cabeca 0.001`, `--lr-ajuste 0.00001`, `--sem-aumento`, `--pdf`.
 
 > **Python:** use a versão 3.10, 3.11 ou 3.12. O TensorFlow pode ainda não ter versão para Pythons mais novos.
 
@@ -63,6 +66,7 @@ Opções: `--dados PASTA`, `--saida PASTA`, `--img 224`, `--batch 16`, `--modelo
 | `curvas_roc.png` | Curvas ROC calculadas com as probabilidades |
 | `matrizes_confusao.png` | Matrizes de confusão lado a lado |
 | `comparacao_metricas.png` | Barras com todas as métricas |
+| `relatorio.pdf` | Relatório com data, configuração, tabela e os 4 gráficos, no visual dos slides (botão *Exportar PDF* ou `--pdf`) |
 | `modelo_vgg16.keras`, `modelo_resnet50.keras` | Modelos treinados (usados pelo `prever.py`) |
 
 ## Diferenças em relação ao código do artigo
@@ -85,7 +89,8 @@ A réplica (`src/modelo_artigo.py`) segue o artigo nos detalhes: mesma arquitetu
 │   ├── dados.py           # download e carregamento do dataset
 │   ├── modelo_artigo.py   # VGG16, réplica do artigo
 │   ├── modelo_nosso.py    # ResNet50, nosso modelo
-│   ├── avaliar.py         # métricas e gráficos
+│   ├── avaliar.py         # métricas, gráficos e cores da apresentação
+│   ├── relatorio.py       # relatório em PDF
 │   └── registro.py        # log das épocas
 └── notebooks/
     └── comparacao_colab.ipynb

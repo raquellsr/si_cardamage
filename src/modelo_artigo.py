@@ -15,9 +15,9 @@ import time
 import numpy as np
 from tensorflow import keras
 
-from .registro import LogEpocas
+from .registro import LogEpocas, verificar
 
-NOME = "VGG16 (artigo)"
+NOME = "VGG16"
 preprocessar = keras.applications.vgg16.preprocess_input
 
 
@@ -25,6 +25,7 @@ def _extrair(base, ds):
     """Passa cada imagem uma única vez pela VGG16 e guarda a saída (bottleneck features)."""
     X, Y = [], []
     for x, y in ds:
+        verificar()
         X.append(base(preprocessar(x), training=False).numpy())
         Y.append(y.numpy())
     return np.concatenate(X), np.concatenate(Y)

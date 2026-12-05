@@ -16,7 +16,7 @@ from tensorflow import keras
 
 from .registro import LogEpocas
 
-NOME = "ResNet50 (nosso)"
+NOME = "ResNet50"
 preprocessar = keras.applications.resnet50.preprocess_input
 
 
